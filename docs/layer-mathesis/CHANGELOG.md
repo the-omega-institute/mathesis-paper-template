@@ -1,5 +1,9 @@
 # Mathesis layer changelog
 
+## [Unreleased]
+
+- Update the core harness pin to support paper registries containing `allow_solution_updates`, fixing workspace preparation for affected Lean4Human topics.
+
 ## [0.8.11] - 2026-12-07
 
 - Hosts with a Books updater that supports `[template] defer_draft_pr_checks = true` can defer the paper consistency and layout check until a pull request is ready for review. Unconfigured hosts keep the ordinary pull request events.

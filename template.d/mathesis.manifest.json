@@ -4,11 +4,11 @@
   "version": "0.8.11",
   "files": {
     ".github/workflows/layer-mathesis-check.yml": {
-      "sha256": "0624872932cd77d80c2e909c3ada46cfc1be4f6e26f75bc0f53de36ec611d7b2",
+      "sha256": "ab89b90e2a933c0b8eccfc6fd3f7066c1807aa2408441be603b16fa8983a59a3",
       "mode": "100644"
     },
     ".github/workflows/layer-mathesis-kernel-acceptance.yml": {
-      "sha256": "02337b8a780b883e3093cdda6003093881436c6ef365cf77e02577347b520a54",
+      "sha256": "719c6e7e9f6deee3bf69dc2f5e8884f78317018753496419cc6f7851c6d73e9d",
       "mode": "100644"
     },
     ".github/workflows/layer-mathesis-zenodo.yml": {
@@ -16,7 +16,7 @@
       "mode": "100644"
     },
     "docs/layer-mathesis/CHANGELOG.md": {
-      "sha256": "b5ceba0f501ec326448b6139adae178241ba349f08f9e5787fa3957b4cd77f0d",
+      "sha256": "f62d8535b66553f987ed816074648e595c9de763ecde84a798121214037bde9d",
       "mode": "100644"
     },
     "docs/layer-mathesis/CONTRIBUTE.md": {
@@ -148,7 +148,7 @@
       "mode": "100644"
     },
     "docs/layer-mathesis/harness/harness.lock.json": {
-      "sha256": "ff8be271850b6df5009667605eb1b0ca67c189a2331f6fb9dd02b535912bdf58",
+      "sha256": "68066c2b3b5206a6ba09ec012ca2ae7b19ca05ed9ac3e15358f3fdbdc1eb43e5",
       "mode": "100644"
     },
     "docs/layer-mathesis/harness/profiles/mathlib/lake-manifest.json": {
