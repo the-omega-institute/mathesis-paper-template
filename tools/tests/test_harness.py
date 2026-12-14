@@ -121,7 +121,7 @@ class FilemapTests(unittest.TestCase):
             image = "ghcr.io/example/book@sha256:" + "a" * 64
             pin.write_text(image + "\n")
             with patch.object(check.subprocess, "run") as run:
-                check.fixed_book_command(root, "b" * 40, "c" * 40, "owner/library", ["./tbook", "test"])
+                check.fixed_book_command(root, "b" * 40, "c" * 40, "owner/library", ["./tbook", "test"], prepare_publishing=True)
                 calls = [invocation.args[0] for invocation in run.call_args_list]
                 self.assertEqual(calls[1][-1], f"{'b' * 40}:refs/heads/base")
                 self.assertEqual(calls[2][-1], f"{'c' * 40}:refs/heads/book")
@@ -134,7 +134,7 @@ class FilemapTests(unittest.TestCase):
                 self.assertEqual(argv[-4:], ["c" * 40, "https://github.com/owner/library.git", "./tbook", "test"])
                 self.assertIn('git remote set-url origin "$2"', argv[argv.index("-c") + 1])
                 with self.assertRaisesRegex(ValueError, "public GitHub"):
-                    check.fixed_book_command(root, "b" * 40, "c" * 40, "token@example.com/owner/library", ["node"])
+                    check.fixed_book_command(root, "b" * 40, "c" * 40, "token@example.com/owner/library", ["node"], prepare_publishing=True)
                 self.assertEqual(argv.count("--volume"), 1)
                 self.assertTrue(argv[argv.index("--volume") + 1].endswith("/source.git:/source:ro"))
                 self.assertNotIn(str(root), " ".join(argv))
@@ -145,8 +145,17 @@ class FilemapTests(unittest.TestCase):
                 self.assertTrue(all(entry.kwargs["check"] for entry in run.call_args_list))
                 pin.write_text("ghcr.io/example/book:latest")
                 with self.assertRaisesRegex(ValueError, "pinned by SHA-256"):
-                    check.fixed_book_command(root, "b" * 40, "c" * 40, "owner/library", ["./tbook", "test"])
+                    check.fixed_book_command(root, "b" * 40, "c" * 40, "owner/library", ["./tbook", "test"], prepare_publishing=True)
                 self.assertEqual(run.call_count, 4)
+                self.assertIn('/container/prepare.py', argv[argv.index("-c") + 1])
+                pin.write_text(image + "\n")
+                check.fixed_book_command(root, "b" * 40, "c" * 40, "owner/library",
+                                         ["./tbook", "template", "list", "--json"], prepare_publishing=False)
+                inspect = run.call_args.args[0]
+                script = inspect[inspect.index("-c") + 1]
+                self.assertIn('git rev-parse HEAD', script)
+                self.assertNotIn('/container/prepare.py', script)
+                self.assertEqual(inspect[-4:], ["./tbook", "template", "list", "--json"])
 
     def test_registered_actions_restore_the_repository_used_for_template_checks(self):
         base, head = "a" * 40, "b" * 40
@@ -162,6 +171,7 @@ class FilemapTests(unittest.TestCase):
                                                     "--book-action", "inspect"]),
                   patch.object(check.os, "chdir")):
                 check.main()
+                self.assertFalse(command.call_args.kwargs["prepare_publishing"])
                 args = command.call_args.args
                 self.assertEqual(args[:4], (check.ROOT, base, head, repo))
                 self.assertEqual(args[4][-4:], ["./tbook", "template", "list", "--json"])
@@ -236,7 +246,7 @@ class FilemapTests(unittest.TestCase):
                         self.assertIn(f"{base}..{merge}", output.call_args.args[0])
                         self.assertIn("Check", output.call_args.args[0])
                     else:
-                        command.assert_called_once_with(root, base, merge, repo, ["./tbook", "test", "--base", base])
+                        command.assert_called_once_with(root, base, merge, repo, ["./tbook", "test", "--base", base], prepare_publishing=True)
 
             for reported_merge in (merge, None, "d" * 40):
                 pr["merge_commit_sha"] = reported_merge
@@ -521,6 +531,51 @@ class FilemapTests(unittest.TestCase):
 
 
 class AcceptanceTests(unittest.TestCase):
+    def test_covering_pages_can_recover_only_a_failed_deploy_after_successful_assembly(self):
+        repo, landed, deployed = "owner/books", "a" * 40, "b" * 40
+        host = json.dumps({"repository": repo, "base": "main", "required_checks": []})
+        pr = {"merged": True, "base": {"ref": "main", "repo": {"full_name": repo}},
+              "merge_commit_sha": landed, "html_url": "pr", "head": {"sha": "c" * 40}}
+        original = {"id": 10, "run_attempt": 2, "status": "completed", "conclusion": "failure",
+                    "html_url": "original"}
+
+        def job(name, conclusion, failing_step=None):
+            steps = [] if failing_step is None else [
+                {"name": failing_step, "status": "completed", "conclusion": "failure"}]
+            return {"name": name, "head_sha": landed, "status": "completed",
+                    "conclusion": conclusion, "steps": steps}
+
+        good_jobs = [job("Build the site", "success"),
+                     job("Deploy", "failure", "Deploy to GitHub Pages"),
+                     job("Confirm deployment coverage", "failure", "Require planned assembly and deployment")]
+        cases = [(good_jobs, True),
+                 ([job("Build the site", "failure", "Build everything"), *good_jobs[1:]], False),
+                 ([good_jobs[0], job("Deploy", "failure", "Recheck the live revision"), good_jobs[2]], False),
+                 ([*good_jobs, job("Prepare publication films (1)", "failure", "Build films")], False)]
+        for jobs, recover in cases:
+            with (self.subTest(jobs=jobs), patch.object(accept.Path, "read_text", return_value=host),
+                  patch.object(accept.sys, "argv", ["harness-accept", "--pr", "7", "--pages-sha", deployed]),
+                  patch.object(accept, "gh_json", return_value=pr),
+                  patch.object(accept, "push_run", return_value=original),
+                  patch.object(accept.subprocess, "check_output", return_value=json.dumps([{"jobs": jobs}])) as gh,
+                  patch.object(accept, "verify_covering_tree") as tree,
+                  patch.object(accept, "verify_run", return_value="success") as verify,
+                  patch("builtins.print") as printed):
+                if recover:
+                    accept.main()
+                    tree.assert_called_once_with(landed, deployed, release=False)
+                    verify.assert_called_once_with(repo, "main", deployed, "pages.yml", "Deploy",
+                                                   "Deploy to GitHub Pages", coverage=True)
+                    self.assertEqual(json.loads(printed.call_args.args[0])["original_pages"],
+                                     {"url": "original", "conclusion": "failure"})
+                else:
+                    with self.assertRaisesRegex(ValueError, "original Pages run is completed/failure"):
+                        accept.main()
+                    tree.assert_not_called()
+                    verify.assert_not_called()
+                gh.assert_called_once_with(["gh", "api", "--paginate", "--slurp",
+                                            "repos/owner/books/actions/runs/10/attempts/2/jobs?per_page=100"])
+
     def test_pr_acceptance_checks_deployment_and_registered_native_jobs(self):
         repo, sha = "owner/books", "a" * 40
         pr = {"merged": True, "base": {"ref": "main", "repo": {"full_name": repo}},
