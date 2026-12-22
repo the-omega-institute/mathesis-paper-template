@@ -1,5 +1,9 @@
 # Mathesis layer changelog
 
+## [0.8.13] - 2026-12-23
+
+- Recognize the optional historical receipt recovery workflow together with its downstream registration in a proof workspace.
+
 ## [0.8.12] - 2026-12-13
 
 - Allow a regular root `problem.json` in standalone Lean4Human topics with the installed layer and target registry.
