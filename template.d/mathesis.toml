@@ -2,7 +2,7 @@
 [template]
 name = "mathesis"
 repo = "the-omega-institute/mathesis-paper-template"
-version = "0.8.12"
+version = "0.8.13"
 tag_prefix = "mathesis-"
 [managed]
 draft_pr_workflows = [".github/workflows/layer-mathesis-check.yml"]

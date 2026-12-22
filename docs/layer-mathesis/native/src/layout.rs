@@ -25,6 +25,18 @@ pub fn apply_moves(apply: bool, has_moves: bool) -> bool {
     apply && has_moves
 }
 
+#[cfg_attr(verus_keep_ghost, verus_spec(ok => ensures ok == (
+    registry && workflow && filemap && (path@ == ".github/workflows/paper-proof-recovery.yml"@
+        || path@ == ".chrono-harness/filemap.project.json"@)
+)))]
+pub fn owns_recovery(registry: bool, workflow: bool, filemap: bool, path: &str) -> bool {
+    registry
+        && workflow
+        && filemap
+        && (path == ".github/workflows/paper-proof-recovery.yml"
+            || path == ".chrono-harness/filemap.project.json")
+}
+
 pub enum Tidy {
     Preserve,
     MoveExample,
@@ -374,6 +386,15 @@ pub fn issues(layer: &Layer, root: &Path) -> Result<Vec<Issue>> {
     // not catalog selection, target admission or proof validation.
     let proof_owner = owns_proof_layout(selected, root.join(proof::REGISTRY).is_file());
     let topic_layer = metadata.contains("template.d/lean4human.toml");
+    // The downstream pair stays outside the two installed template manifests.
+    let regular = |name: &str| {
+        root.join(name)
+            .symlink_metadata()
+            .is_ok_and(|m| m.is_file())
+    };
+    let registry = regular(proof::REGISTRY);
+    let recovery = regular(".github/workflows/paper-proof-recovery.yml");
+    let filemap = regular(".chrono-harness/filemap.project.json");
     let p = if selected {
         json(&safe(root, "paper.json")?)?
     } else {
@@ -665,6 +686,7 @@ pub fn issues(layer: &Layer, root: &Path) -> Result<Vec<Issue>> {
                     );
                 }
             }
+            _ if m.is_file() && owns_recovery(registry, recovery, filemap, &name) => (),
             _ if proof::workflow_path(&name) => {
                 if !proof_owner || !m.is_file() {
                     add(

@@ -15,6 +15,32 @@ fn expect(holds: bool) {
 
 #[cfg_attr(not(verus_keep_ghost), test)]
 #[cfg_attr(verus_keep_ghost, verus_verify)]
+fn recovery_ownership() {
+    use layout::owns_recovery as owns;
+    let workflow = ".github/workflows/paper-proof-recovery.yml";
+    let map = ".chrono-harness/filemap.project.json";
+    expect(owns(true, true, true, workflow));
+    expect(owns(true, true, true, map));
+    expect(!owns(false, true, true, workflow));
+    expect(!owns(true, false, true, map));
+    expect(!owns(true, true, false, workflow));
+    expect(!owns(true, true, true, ".github/workflows/other.yml"));
+    expect(!owns(
+        true,
+        true,
+        true,
+        ".chrono-harness/filemap.other.json",
+    ));
+    expect(!owns(
+        true,
+        true,
+        true,
+        ".chrono-harness/filemap.project.json.bak",
+    ));
+}
+
+#[cfg_attr(not(verus_keep_ghost), test)]
+#[cfg_attr(verus_keep_ghost, verus_verify)]
 fn topic_input_ownership() {
     use layout::owns_topic_input as owns;
     expect(owns(false, true, true, true, "problem.json"));
