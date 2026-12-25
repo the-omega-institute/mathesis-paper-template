@@ -32,9 +32,12 @@ before archiving. File placement alone grants no publication authority.
 
 An unselected repository with an installed target registry and the
 `template.d/lean4human.toml` layer and manifest may also keep the portal's
-regular `problem.json` file at the root as a zone 4 input. The topic owns
-this file. The ordinary size and file restrictions apply. Its presence
-grants no source admission or proof credit.
+regular `problem.json` file at the root and an optional `paper/note.tex`
+as topic-owned zone 4 inputs. The note must be a non-executable regular file
+containing nonblank UTF-8 text, without NUL bytes, at most 256 KiB. Use a real
+`paper/` directory only when the note is present. Leave out other files,
+subdirectories and links. All ordinary layout checks still apply. These
+inputs grant no source admission or proof credit.
 
 No other root entry is allowed. Git administrative data and ignored local
 build/dependency directories are working files, not a fifth committed zone.
