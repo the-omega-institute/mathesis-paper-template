@@ -82,6 +82,7 @@ jobs:
         shell: bash
         run: rm -rf "$RUNNER_TEMP/mathesis-engineering-mise" "$RUNNER_TEMP/mathesis-engineering-evidence"
   check:
+    name: Mathesis paper consistency
     if: ${{ !(false && github.event.pull_request.draft) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
