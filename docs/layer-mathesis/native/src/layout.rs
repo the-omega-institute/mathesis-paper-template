@@ -37,6 +37,18 @@ pub fn owns_recovery(registry: bool, workflow: bool, filemap: bool, path: &str) 
             || path == ".chrono-harness/filemap.project.json")
 }
 
+#[cfg_attr(verus_keep_ghost, verus_spec(ok => ensures ok == (
+    empty && intent && registered && (path@ == ".mathesis/paper-harness-protection.json"@
+        || path@ == ".chrono-harness/filemap.mathesis-protection.json"@)
+)))]
+pub fn owns_initial_protection(empty: bool, intent: bool, registered: bool, path: &str) -> bool {
+    empty
+        && intent
+        && registered
+        && (path == ".mathesis/paper-harness-protection.json"
+            || path == ".chrono-harness/filemap.mathesis-protection.json")
+}
+
 pub enum Tidy {
     Preserve,
     MoveExample,
@@ -395,6 +407,20 @@ pub fn issues(layer: &Layer, root: &Path) -> Result<Vec<Issue>> {
     let registry = regular(proof::REGISTRY);
     let recovery = regular(".github/workflows/paper-proof-recovery.yml");
     let filemap = regular(".chrono-harness/filemap.project.json");
+    // Before the first paper commit the publisher records its one settings
+    // attempt. Only Catalog authenticates the App, intent and effective rule.
+    let empty_host = !selected && !registry && !topic_layer;
+    let intent = ".mathesis/paper-harness-protection.json";
+    let initial_intent = empty_host && regular(intent) && {
+        let path = safe(root, intent)?;
+        fs::metadata(&path)?.len() <= 16384
+            && json(&path).is_ok_and(|v| {
+                v["schema"] == "mathesis.paper-harness-protection.v1"
+                    && v["state"] == "create_attempted"
+                    && v["branch"] == "main"
+            })
+    };
+    let initial_map = regular(".chrono-harness/filemap.mathesis-protection.json");
     let p = if selected {
         json(&safe(root, "paper.json")?)?
     } else {
@@ -687,6 +713,11 @@ pub fn issues(layer: &Layer, root: &Path) -> Result<Vec<Issue>> {
                 }
             }
             _ if m.is_file() && owns_recovery(registry, recovery, filemap, &name) => (),
+            _ if m.is_file()
+                && owns_initial_protection(empty_host, initial_intent, initial_map, &name) =>
+            {
+                ()
+            }
             _ if proof::workflow_path(&name) => {
                 if !proof_owner || !m.is_file() {
                     add(

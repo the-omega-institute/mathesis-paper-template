@@ -54,6 +54,31 @@ fn topic_input_ownership() {
 
 #[cfg_attr(not(verus_keep_ghost), test)]
 #[cfg_attr(verus_keep_ghost, verus_verify)]
+fn initial_protection_ownership() {
+    use layout::owns_initial_protection as owns;
+    let marker = ".mathesis/paper-harness-protection.json";
+    let registration = ".chrono-harness/filemap.mathesis-protection.json";
+    expect(owns(true, true, true, marker));
+    expect(owns(true, true, true, registration));
+    expect(!owns(false, true, true, marker));
+    expect(!owns(true, false, true, registration));
+    expect(!owns(true, true, false, marker));
+    expect(!owns(
+        true,
+        true,
+        true,
+        ".mathesis/paper-harness-bootstrap.json",
+    ));
+    expect(!owns(
+        true,
+        true,
+        true,
+        ".chrono-harness/filemap.project.json",
+    ));
+}
+
+#[cfg_attr(not(verus_keep_ghost), test)]
+#[cfg_attr(verus_keep_ghost, verus_verify)]
 fn authoring_and_maintenance() {
     expect(policy::fresh_paper(false, false));
     expect(!policy::fresh_paper(false, true));

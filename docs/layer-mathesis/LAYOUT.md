@@ -10,6 +10,16 @@ layer consistency workflow. A selected paper has exactly four zones:
 | 3 · Machinery | Upstream `template.toml` managed paths and installed layer managed paths | Template/layer maintainers, through `tbook template update`. Excluded namespaces are not permission to add local files: `docs/project/` and local skills are outside this layout. Managed files must be listed in the corresponding template manifest. |
 | 4 · Repository front | `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `LICENSE`, `PROJECT.md`, `site.toml`, `trureturing.lock.json`, `template.d/` | The host owns its README until the publisher selects a catalog paper and generates its front. Maintainers configure the remaining front through the existing publisher and template interfaces. `template.d/` contains only installed layer configurations and manifests. |
 
+During first publication, an empty Mathesis host without a paper, target
+registry or topic layer can carry two regular files together. The publisher
+writes its single-use `.mathesis/paper-harness-protection.json` intent and
+the temporary `.chrono-harness/filemap.mathesis-protection.json` registration
+in one commit. Layout checks the initial intent schema, state and branch.
+Books checks file registration. Catalog authenticates the exact intent and
+reads back the effective rule before installing the paper. The publication
+commit replaces the empty template and removes the temporary registration.
+The paper retains the original protection record.
+
 An optional author-owned `lean/` directory is available to selected papers and
 standalone proof workspaces. Install it with the [native setup](HARNESS.md),
 which calls the existing core proof harness. In a standalone workspace, the
