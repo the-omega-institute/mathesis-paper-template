@@ -4,7 +4,7 @@
   "version": "0.8.14",
   "files": {
     ".github/workflows/layer-mathesis-check.yml": {
-      "sha256": "0624872932cd77d80c2e909c3ada46cfc1be4f6e26f75bc0f53de36ec611d7b2",
+      "sha256": "c37d86ea40858a3ecfe5651854414f7c7ee9ad291b6e03bf90d71593b6dc39ae",
       "mode": "100644"
     },
     ".github/workflows/layer-mathesis-kernel-acceptance.yml": {
