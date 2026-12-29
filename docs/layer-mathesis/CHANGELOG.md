@@ -1,5 +1,9 @@
 # Mathesis layer changelog
 
+## [0.8.14] - 2026-12-29
+
+- Recognize the initial protection intent and its file registration together during repository setup.
+
 ## [0.8.13] - 2026-12-23
 
 - Recognize the optional historical receipt recovery workflow together with its downstream registration in a proof workspace.
